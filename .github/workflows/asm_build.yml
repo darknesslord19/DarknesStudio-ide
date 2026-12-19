@@ -196,6 +196,7 @@ jobs:
       # 开关走 -P（gradle property）而不是环境变量：同一 job 内第二次 gradle
       # 调用复用 daemon，daemon 的 env 是首次启动时的快照，getenv 会读到旧值。
       - name: Assemble CN APK
+        if: false
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.DARKNES_SIGNING_STORE_PASSWORD || env.FALLBACK_PW }}
           SIGNING_KEY_PASSWORD: ${{ secrets.DARKNES_SIGNING_KEY_PASSWORD || env.FALLBACK_PW }}
@@ -208,6 +209,7 @@ jobs:
           ./gradlew assemble${{ env.BUILD_TYPE }} -x lintVitalRelease -PcnMirror=true
 
       - name: Stage CN APKs
+        if: false
         run: cp core/app/build/outputs/apk/${{ env.BUILD_TYPE_LOWER }}/*-cn-*.apk apk-staging/
 
       # ---- 独立助手 App（:assistant:app）----
