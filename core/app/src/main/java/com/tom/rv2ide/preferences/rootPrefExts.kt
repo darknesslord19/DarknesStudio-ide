@@ -48,7 +48,10 @@ private class AssistantConfigurationPreferences(
     override val title: Int = com.tom.rv2ide.R.string.settings_root_assistance,
     override val children: List<IPreference> = mutableListOf(),
 ) : IPreferenceGroup() {
-  init { addPreference(AIAgentPreferencesScreen()) }
+  init {
+    addPreference(com.tom.rv2ide.preferences.ClaudeLinkPreference())
+    addPreference(AIAgentPreferencesScreen())
+  }
 }
 
 @Parcelize

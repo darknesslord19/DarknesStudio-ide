@@ -58,7 +58,7 @@
   <string name="updater_browser_error">Error opening browser</string>
 
   <!-- AI Agent Gemini -->
-  <string name="ai_agent_title">XiaoZhan</string>
+  <string name="ai_agent_title">Yapay zekâ ajanı</string>
   <string name="ai_assistant_thinking_running">Thinking…</string>
   <string name="ai_assistant_thinking_done">Thought process</string>
   <string name="ai_assistant_working">Working…</string>

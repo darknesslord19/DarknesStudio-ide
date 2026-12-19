@@ -106,7 +106,7 @@ class AIAgentPreferencesScreen(
 
 /** DarknesStudio: Claude bağlantısı ayarı (adres, ana anahtar, tam yetki). */
 @Parcelize
-private class ClaudeLinkPreference(
+class ClaudeLinkPreference(
     override val key: String = "idepref_claude_link",
     override val title: Int = string.claude_link_title,
     override val summary: Int? = string.claude_link_summary,
