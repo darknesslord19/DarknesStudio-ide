@@ -536,47 +536,56 @@ class TomIDEUpdater(private val context: Context) {
     android.os.Process.killProcess(android.os.Process.myPid())
   }
 
+  /** DarknesStudio: güncelleme bilgisi kendi deponun "guncel" sürümünden (guncel.json) okunur. */
+  private var lastNotes: String = ""
+
   private suspend fun fetchUpdateInfo(budgetMs: Long = MANUAL_CHECK_BUDGET_MS): UpdateInfo =
       withContext(Dispatchers.IO) {
         val job = currentCoroutineContext()[Job]!!
         val failures = mutableListOf<String>()
+        val base = "https://github.com/darknesslord19/DarknesStudio-ide/releases/download/guncel/"
+        val candidates = listOf(base + "guncel.json") +
+            com.tom.rv2ide.utils.MirrorSources.GITHUB_PROXY_PREFIXES.map { it + base + "guncel.json" }
         ReleaseAssets.Request({ !job.isActive }, budgetMs).use { request ->
-          for (url in UpdateSources.manifestCandidates(BuildConfig.CN_MIRROR)) {
+          for (url in candidates) {
             try {
               request.check()
-              val text = request.readText(url, 256 * 1024)
-              val info = parseUpdateInfo(text, url != UpdateSources.CN_MANIFEST)
-              if (getVariantForCurrentArchitecture(info) == null) {
-                throw IOException("清单没有设备支持的更新架构")
+              val json = org.json.JSONObject(request.readText(url, 64 * 1024))
+              val code = json.getInt("versionCode")
+              val name = json.optString("versionName", "1.0.$code")
+              lastNotes = json.optString("notes", "")
+              val variants = mutableMapOf<String, ArchVariant>()
+              for (abi in listOf("arm64-v8a", "armeabi-v7a")) {
+                val file = json.optJSONObject("apk")?.optString(abi, "").orEmpty()
+                if (file.isEmpty()) continue
+                val sha = json.optJSONObject("sha256")?.optString(abi, "")?.takeIf { it.length == 64 }
+                val apk = base + file
+                val sources =
+                    (listOf(apk) + com.tom.rv2ide.utils.MirrorSources.GITHUB_PROXY_PREFIXES.map { it + apk })
+                        .map { UpdateSources.Source(listOf(it), sha) }
+                variants[abi] = ArchVariant(code, name, apk, sources)
               }
-              Log.d(TAG, "更新清单读取成功：${URL(url).host}，版本 ${info.baseVersionName}")
+              val info = UpdateInfo(code, name, variants, "inline", null)
+              if (getVariantForCurrentArchitecture(info) == null) {
+                throw IOException("Bu cihaz mimarisi için güncelleme yok")
+              }
               return@withContext info
             } catch (e: IOException) {
               job.ensureActive()
-              failures += "${URL(url).host}：${e.message}"
-              Log.w(TAG, "更新清单候选失败：${URL(url).host}", e)
+              failures += "${URL(url).host}: ${e.message}"
+            } catch (e: org.json.JSONException) {
+              failures += "${URL(url).host}: geçersiz bildirim"
             }
           }
         }
-        throw IOException("更新检查失败，已尝试：\n${failures.joinToString("\n")}")
+        throw IOException("Güncelleme denetlenemedi:\n${failures.joinToString("\n")}")
       }
-
-  private fun parseUpdateInfo(jsonString: String, fromGithub: Boolean): UpdateInfo {
-    val manifest = UpdateSources.parse(jsonString, BuildConfig.CN_MIRROR, fromGithub)
-    return UpdateInfo(
-        baseVersionCode = manifest.versionCode,
-        baseVersionName = manifest.versionName,
-        variants = manifest.variants.mapValues { (abi, target) ->
-          ArchVariant(target.versionCode, target.versionName,
-              UpdateSources.githubApk(target.versionName, abi, BuildConfig.CN_MIRROR), target.sources)
-        },
-        changelogUrl = manifest.changelogs.first(),
-        patch = null,
-    )
-  }
 
   /** 更新提示仍按清单的目标版本取日志，本地优先。 */
   private suspend fun fetchChangelog(changelogUrl: String, budgetMs: Long = CHANGELOG_BUDGET_MS): String {
+    if (changelogUrl == "inline") {
+      return lastNotes.ifBlank { context.getString(R.string.updater_changelog_failed) }
+    }
     val fileName = changelogUrl.substringAfterLast('/').takeIf { it.endsWith(".md") }
         ?: return context.getString(R.string.updater_changelog_failed)
     return readBundledChangelog(fileName)?.let(::parseMarkdownToPlainText)

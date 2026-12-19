@@ -93,7 +93,8 @@ jobs:
             # 版本名 `1.0.0+gh.r`（缺修订号）。显式设 06/1027 与历史默认完全一致。
             echo "PUBLISH=false" >> $GITHUB_ENV
             echo "REVISION_NUM=06" >> $GITHUB_ENV
-            echo "VERSION_CODE=1027" >> $GITHUB_ENV
+            # DarknesStudio: her CI derlemesi artan bir versionCode alır, uygulama içi güncelleme bununla karşılaştırır.
+            echo "VERSION_CODE=$((2000 + ${{ github.run_number }}))" >> $GITHUB_ENV
             echo "构建模式（不发布）"
           fi
 
@@ -305,6 +306,33 @@ jobs:
       # 手动触发发布，语义与 tools/publish-release.ps1 一致。四条硬约束由脚本保证，
       # 这里逐条复刻：tag=v<versionName>、资产名含 versionName、updater.json 的
       # versionCode 与 APK 一致、证书是已发布那把（下面显式验签）。
+      # DarknesStudio: uygulama içi güncelleme için her derleme "guncel" sürümünü yeniler.
+      - name: Publish rolling "guncel" release
+        if: github.event_name == 'push' && env.PUBLISH != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p guncel
+          for abi in arm64-v8a armeabi-v7a; do
+            f=$(ls apk-staging/*"$abi"*.apk | grep -v -- '-cn-' | head -n1)
+            cp "$f" "guncel/DarknesStudio-$abi.apk"
+          done
+          MSG=$(git log -1 --pretty=%s)
+          python3 - <<PY
+          import json,hashlib
+          def h(p): return hashlib.sha256(open(p,'rb').read()).hexdigest()
+          json.dump({
+            "versionCode": ${{ env.VERSION_CODE }},
+            "versionName": "1.0.${{ github.run_number }}",
+            "notes": "- " + """$MSG""".replace('"',"'"),
+            "apk": {a: "DarknesStudio-%s.apk" % a for a in ("arm64-v8a","armeabi-v7a")},
+            "sha256": {a: h("guncel/DarknesStudio-%s.apk" % a) for a in ("arm64-v8a","armeabi-v7a")},
+          }, open("guncel/guncel.json","w"), ensure_ascii=False)
+          PY
+          gh release delete guncel --cleanup-tag -y || true
+          gh release create guncel guncel/* --title "DarknesStudio guncel" --notes "Otomatik guncel surum (build ${{ github.run_number }})" --prerelease --target "${{ github.sha }}"
+
       - name: Verify APK signature cert
         if: env.PUBLISH == 'true'
         run: |

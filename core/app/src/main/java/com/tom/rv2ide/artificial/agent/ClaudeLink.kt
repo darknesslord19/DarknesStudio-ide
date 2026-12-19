@@ -26,6 +26,7 @@ object ClaudeLink {
   @Volatile private var base = ""
   @Volatile private var fullAuthority = false
   private var thread: Thread? = null
+  private var keepHeld = false
 
   private fun prefs(c: Context) =
       c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -55,7 +56,16 @@ object ClaudeLink {
         else ""
     if (base.isEmpty()) {
       status = "Kapalı"
+      if (keepHeld) {
+        keepHeld = false
+        AgentKeepAlive.release()
+      }
       return
+    }
+    // Bağlantı açıkken ön plan hizmeti + wakelock: ekran kapanınca / arka plana gidince koparak uyumasın.
+    if (!keepHeld) {
+      keepHeld = true
+      AgentKeepAlive.acquire()
     }
     if (thread?.isAlive == true) return
     thread =
@@ -132,7 +142,7 @@ object ClaudeLink {
         } catch (_: InterruptedException) {
           return
         }
-        wait = (wait * 2).coerceAtMost(60000L)
+        wait = (wait * 2).coerceAtMost(15000L)
       }
     }
     status = "Kapalı"
