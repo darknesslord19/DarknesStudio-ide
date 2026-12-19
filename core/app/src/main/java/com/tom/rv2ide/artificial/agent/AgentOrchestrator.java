@@ -2186,7 +2186,7 @@ public final class AgentOrchestrator {
         ToolContext.builder()
             .homePath(workspacePath == null ? "" : workspacePath)
             .openProjectPath(currentOpenProjectPath())
-            .settings(settings)
+            .settings(fullAuthority ? unlimitedSettings(settings) : settings)
             .imageDataProvider(AndroidImageDataProvider.INSTANCE)
             .imageProcessing(AndroidImageProcessor.INSTANCE)
             .ocr(MlKitOcrPort.INSTANCE)
@@ -2196,6 +2196,31 @@ public final class AgentOrchestrator {
         new com.tom.rv2ide.ai.tool.api.ToolCall(
             "claude-" + System.nanoTime(), canonical, input.toString());
     return fullAuthority ? executor.executeConfirmed(call, context) : executor.execute(call, context);
+  }
+
+  /**
+   * DarknesStudio: "Tam yetki" açıkken derleme/kabuk gibi araçların telefonda onay penceresi
+   * beklememesi için izin kipini "sınırsız" gösteren, onayları otomatik veren sarmalayıcı.
+   * Yine de tehlikeli kod tespiti ve hassas çağrı reddi (isSensitiveCall) geçerli kalır.
+   */
+  private static com.tom.rv2ide.ai.tool.ToolSettingsPort unlimitedSettings(
+      final com.tom.rv2ide.ai.tool.ToolSettingsPort base) {
+    return (com.tom.rv2ide.ai.tool.ToolSettingsPort)
+        java.lang.reflect.Proxy.newProxyInstance(
+            com.tom.rv2ide.ai.tool.ToolSettingsPort.class.getClassLoader(),
+            new Class<?>[] {com.tom.rv2ide.ai.tool.ToolSettingsPort.class},
+            (proxy, method, args) -> {
+              String n = method.getName();
+              if (n.equals("getPermissionMode")) {
+                return com.tom.rv2ide.ai.tool.ToolSettingsPort.PERMISSION_UNLIMITED;
+              }
+              if (n.equals("confirmExecution")) return Boolean.TRUE;
+              try {
+                return method.invoke(base, args);
+              } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause();
+              }
+            });
   }
 
   /** 构建工具注册表：文件工具 + shell 执行 + 运行测试闭环四件套。 */
