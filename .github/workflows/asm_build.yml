@@ -147,21 +147,18 @@ jobs:
       # 把正确的签名密钥（与已发布 r4/r5/r6 同证书的那把）还原到仓库内路径。
       # 仓库不携带任何发行密钥；签名密钥只从 SIGNING_KEYSTORE_BASE64（由 tools/setup-ci-signing.ps1 写入）还原。
       - name: Restore signing keystore
-        # secret'lar yoksa (ilk deneme) geçici bir anahtar üretilir; bu APK'nın imzası kalıcı değildir,
-        # secret'ları ekledikten sonra yapılan derlemelerin üstüne kurulamaz (önce kaldırmak gerekir).
+        # secret'lar yoksa depodaki herkese açık anahtar (ci-signing/) kullanılır; imza her derlemede aynıdır.
         env:
-          KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_B64: ${{ secrets.DARKNES_SIGNING_KEYSTORE_BASE64 }}
         run: |
           mkdir -p signing
           if [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > signing/signing-key.jks
           else
-            PW=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)
-            echo "::add-mask::$PW"
-            keytool -genkeypair -keystore signing/signing-key.jks -storetype PKCS12 -alias darknesstudio \
-              -keyalg RSA -keysize 4096 -validity 36500 -storepass "$PW" -keypass "$PW" -dname "CN=DarknesStudio test"
-            echo "FALLBACK_PW=$PW" >> "$GITHUB_ENV"
-            echo "::warning::Kalıcı imza secret'ları yok; geçici anahtar kullanıldı"
+            # Secret yoksa depodaki herkese açık uygulama anahtarı kullanılır (her derlemede aynı imza).
+            cp ci-signing/darknesstudio-public.jks signing/signing-key.jks
+            echo "FALLBACK_PW=darknesstudio" >> "$GITHUB_ENV"
+            echo "::warning::Secret yok; depodaki herkese açık uygulama anahtarı kullanıldı"
           fi
 
       - name: Assemble APK
@@ -171,9 +168,9 @@ jobs:
           # core/app 项目解析的，传相对路径会变成 core/app/signing/...（错）；
           # 而默认值 keyStoreFile 已经用 ${rootProject.projectDir}/signing/...，
           # 正是 Restore 步骤写入的绝对路径。
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD || env.FALLBACK_PW }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD || env.FALLBACK_PW }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS || 'darknesstudio' }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.DARKNES_SIGNING_STORE_PASSWORD || env.FALLBACK_PW }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.DARKNES_SIGNING_KEY_PASSWORD || env.FALLBACK_PW }}
+          SIGNING_KEY_ALIAS: ${{ secrets.DARKNES_SIGNING_KEY_ALIAS || 'darknesstudio' }}
           # 发布时注入版本号（settings.gradle.kts 读 MAIN_VERSION/REVISION_NUM；
           # ProjectConfig.kt 读 PROJECT_CONFIG_KT_BASE_VERSION_CODE）。构建模式下为空时，
           # ProjectConfig 回落读仓库根 updater.json 的 baseVersionCode（再不行才用 1027），
@@ -200,9 +197,9 @@ jobs:
       # 调用复用 daemon，daemon 的 env 是首次启动时的快照，getenv 会读到旧值。
       - name: Assemble CN APK
         env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD || env.FALLBACK_PW }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD || env.FALLBACK_PW }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS || 'darknesstudio' }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.DARKNES_SIGNING_STORE_PASSWORD || env.FALLBACK_PW }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.DARKNES_SIGNING_KEY_PASSWORD || env.FALLBACK_PW }}
+          SIGNING_KEY_ALIAS: ${{ secrets.DARKNES_SIGNING_KEY_ALIAS || 'darknesstudio' }}
           MAIN_VERSION: "1.0.0"
           REVISION_NUM: ${{ env.REVISION_NUM }}
           PROJECT_CONFIG_KT_BASE_VERSION_CODE: ${{ env.VERSION_CODE }}
