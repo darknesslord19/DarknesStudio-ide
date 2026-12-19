@@ -344,6 +344,9 @@ abstract class BaseEditorActivity :
 
   companion object {
 
+    /** DarknesStudio: canlı editör etkinliği sayısı (eski oturumla açılış hatasını önlemek için). */
+    @JvmStatic @Volatile var liveInstances: Int = 0
+
     @JvmStatic protected val PROC_IDE = "IDE"
 
     @JvmStatic protected val PROC_GRADLE_TOOLING = "Gradle Tooling"
@@ -762,6 +765,7 @@ override fun onApplySystemBarInsets(insets: Insets) {
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    liveInstances++
     super.onCreate(savedInstanceState)
 
     enableEdgeToEdge()
@@ -1198,6 +1202,7 @@ override fun onApplySystemBarInsets(insets: Insets) {
   }
 
   override fun onDestroy() {
+    liveInstances = (liveInstances - 1).coerceAtLeast(0)
     checkIsDestroying()
     preDestroy()
     super.onDestroy()

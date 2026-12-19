@@ -362,9 +362,11 @@ class MainActivity : EdgeToEdgeIDEActivity() {
   internal fun openProject(root: File) {
     viewModel.hasExplicitProjectNavigation = true
     val manager = ProjectManagerImpl.getInstance()
-    if (manager.isSessionOpen(root)) {
+    if (manager.isSessionOpen(root) && BaseEditorActivity.liveInstances > 0) {
       manager.switchTo(root)
     } else {
+      // Editör kapalıyken kalan eski oturum projeyi editöre sokmuyordu: taze oturum aç.
+      if (manager.isSessionOpen(root)) manager.closeSession(root)
       manager.openSession(root)
     }
 
