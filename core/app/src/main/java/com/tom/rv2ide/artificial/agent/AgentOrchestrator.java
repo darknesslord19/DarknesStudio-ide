@@ -2128,6 +2128,76 @@ public final class AgentOrchestrator {
     return settings;
   }
 
+  // ---- Claude bağlantısı (DarknesStudio): araçları dışarıdan çağırmak için ----
+  private ToolRegistry remoteRegistry;
+  private ToolExecutor remoteExecutor;
+
+  private synchronized ToolExecutor remoteExecutor() {
+    if (remoteExecutor == null) {
+      ToolRegistry registry = buildRegistry(false, null, null, false);
+      ToolPermissionService permissions = new ToolPermissionService(settings, registry);
+      ToolExecutor executor = new ToolExecutor(registry, permissions, null);
+      wireToolInvokers(registry, executor);
+      remoteRegistry = registry;
+      remoteExecutor = executor;
+    }
+    return remoteExecutor;
+  }
+
+  /** Uzaktan çağrılabilen araçlar, MCP biçiminde (name, description, inputSchema). */
+  public org.json.JSONArray describeRemoteTools() {
+    remoteExecutor();
+    org.json.JSONArray out = new org.json.JSONArray();
+    for (BaseTool tool : remoteRegistry.getAll()) {
+      try {
+        out.put(
+            new org.json.JSONObject()
+                .put("name", tool.getName())
+                .put("description", tool.getDescription())
+                .put("inputSchema", tool.getParameters()));
+      } catch (org.json.JSONException ignored) {
+        // Şeması bozuk araç listeden düşer, diğerleri etkilenmez.
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Bir aracı uzaktan çalıştırır.
+   *
+   * @param fullAuthority true ise onay gerektiren araçlar sorulmadan çalışır (telefonda "tam yetki" açık);
+   *     false ise onay gerektirenler reddedilir. Ekranda hassas sayılan işlemler (ör. ödeme onayı)
+   *     her durumda reddedilir.
+   */
+  public com.tom.rv2ide.ai.tool.api.ToolResult executeRemoteTool(
+      String name, org.json.JSONObject args, boolean fullAuthority, String workspacePath) {
+    ToolExecutor executor = remoteExecutor();
+    String canonical = ToolRegistry.canonicalName(name);
+    BaseTool tool = remoteRegistry.get(canonical);
+    if (tool == null) {
+      return com.tom.rv2ide.ai.tool.api.ToolResult.error("Bilinmeyen araç: " + name);
+    }
+    org.json.JSONObject input = args == null ? new org.json.JSONObject() : args;
+    if (tool.isSensitiveCall(input)) {
+      return com.tom.rv2ide.ai.tool.api.ToolResult.error(
+          "Bu işlem telefonda elle onay ister, uzaktan yapılamaz: " + name);
+    }
+    ToolContext context =
+        ToolContext.builder()
+            .homePath(workspacePath == null ? "" : workspacePath)
+            .openProjectPath(currentOpenProjectPath())
+            .settings(settings)
+            .imageDataProvider(AndroidImageDataProvider.INSTANCE)
+            .imageProcessing(AndroidImageProcessor.INSTANCE)
+            .ocr(MlKitOcrPort.INSTANCE)
+            .ideLog(com.tom.rv2ide.logging.IdeLogBufferHolder.INSTANCE.get())
+            .build();
+    com.tom.rv2ide.ai.tool.api.ToolCall call =
+        new com.tom.rv2ide.ai.tool.api.ToolCall(
+            "claude-" + System.nanoTime(), canonical, input.toString());
+    return fullAuthority ? executor.executeConfirmed(call, context) : executor.execute(call, context);
+  }
+
   /** 构建工具注册表：文件工具 + shell 执行 + 运行测试闭环四件套。 */
   public ToolRegistry buildRegistry() {
     return buildRegistry(true, null, null, false);

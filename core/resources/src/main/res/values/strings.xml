@@ -2408,4 +2408,6 @@ This AI agent is designed to assist you in developing Android applications direc
   <string name="chat_send">Send</string>
   <string name="chat_context_usage">Context %1$d%% used</string>
   <string name="chat_context_usage_estimated">Estimated input budget usage: %1$d%%</string>
+  <string name="claude_link_title">Claude connection</string>
+  <string name="claude_link_summary">Let Claude write code, build and install apps through this IDE</string>
 </resources>

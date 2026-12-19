@@ -93,6 +93,7 @@ class AIAgentPreferencesScreen(
     // （真正的新建）时才填充。
     if (children.isEmpty()) {
       addPreference(AIAgentEnabled())
+      addPreference(ClaudeLinkPreference())
       addPreference(CurrentAssistantModelPreference())
       addPreference(ProvidersPage())
       addPreference(ToolsPage())
@@ -101,6 +102,64 @@ class AIAgentPreferencesScreen(
       addPreference(AssistantAppearancePreference())
     }
   }
+}
+
+/** DarknesStudio: Claude bağlantısı ayarı (adres, ana anahtar, tam yetki). */
+@Parcelize
+private class ClaudeLinkPreference(
+    override val key: String = "idepref_claude_link",
+    override val title: Int = string.claude_link_title,
+    override val summary: Int? = string.claude_link_summary,
+) : SimplePreference() {
+  override fun onPreferenceClick(preference: Preference): Boolean {
+    showClaudeLinkDialog(preference.context)
+    return true
+  }
+}
+
+private fun showClaudeLinkDialog(context: Context) {
+  val pad = (16 * context.resources.displayMetrics.density).toInt()
+  val url =
+      android.widget.EditText(context).apply {
+        setText(com.tom.rv2ide.artificial.agent.ClaudeLink.url(context))
+        hint = "https://sunucu.onrender.com/mcp/GIZLI-ANAHTAR"
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        setSingleLine(true)
+      }
+  val on =
+      android.widget.CheckBox(context).apply {
+        text = "Claude bağlantısı açık"
+        isChecked = com.tom.rv2ide.artificial.agent.ClaudeLink.enabled(context)
+      }
+  val full =
+      android.widget.CheckBox(context).apply {
+        text = "Tam yetki: onay gerektiren araçlar da sorulmadan çalışsın"
+        isChecked = com.tom.rv2ide.artificial.agent.ClaudeLink.fullAuthority(context)
+      }
+  val state =
+      android.widget.TextView(context).apply {
+        text = "Durum: " + com.tom.rv2ide.artificial.agent.ClaudeLink.status
+        setPadding(0, pad / 2, 0, 0)
+      }
+  val box =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(pad, pad, pad, 0)
+        addView(url)
+        addView(on)
+        addView(full)
+        addView(state)
+      }
+  MaterialAlertDialogBuilder(context)
+      .setTitle("Claude bağlantısı")
+      .setView(box)
+      .setPositiveButton("Kaydet") { _, _ ->
+        com.tom.rv2ide.artificial.agent.ClaudeLink.save(
+            context, url.text.toString(), on.isChecked, full.isChecked)
+        Toast.makeText(context, "Kaydedildi", Toast.LENGTH_SHORT).show()
+      }
+      .setNegativeButton(android.R.string.cancel, null)
+      .show()
 }
 
 @Parcelize

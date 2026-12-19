@@ -482,4 +482,6 @@
   <string name="summary_open_source_licenses">Açık kaynak lisanları görüntüleyin.</string>
   <string name="idepref_jdkVersion_title">JDK sürümü</string>
   <string name="idepref_jdkVersion_summary">Seçili olan: %1$s (değiştirildiğinde uygulamayı yeniden başlatmalısınız)</string>
+  <string name="claude_link_title">Claude bağlantısı</string>
+  <string name="claude_link_summary">Claude bu IDE üzerinden kod yazsın, derlesin ve uygulama kursun</string>
 </resources>

@@ -181,6 +181,10 @@ class IDEApplication : TermuxApplication() {
 
     super.onCreate()
 
+    // DarknesStudio: Claude bağlantısı açıksa, uygulama ayağa kalktıktan sonra başlat.
+    android.os.Handler(android.os.Looper.getMainLooper())
+        .postDelayed({ com.tom.rv2ide.artificial.agent.ClaudeLink.refresh(this) }, 4000)
+
     // 组件镜像的渠道顺序（常规版 GitHub 优先 / CN 版 Gitee 优先）。MirrorSources 在
     // core/common，读不到本模块的 BuildConfig，必须在这里注入；越早越好——任何组件
     // 下载发生在它之后都能拿到正确顺序。
