@@ -2186,6 +2186,10 @@ public final class AgentOrchestrator {
         ToolContext.builder()
             .homePath(workspacePath == null ? "" : workspacePath)
             .openProjectPath(currentOpenProjectPath())
+            // Kabuk/derleme gibi araçlar denetim kapsamı ister; her uzaktan çağrı kalıcı olarak kaydedilir.
+            .executionScope(
+                com.tom.rv2ide.ai.tool.ToolExecutionScope.forRun(
+                    "claude-link", ClaudeLinkAudit.INSTANCE, () -> false))
             .settings(fullAuthority ? unlimitedSettings(settings) : settings)
             .imageDataProvider(AndroidImageDataProvider.INSTANCE)
             .imageProcessing(AndroidImageProcessor.INSTANCE)
