@@ -160,10 +160,8 @@ class MainActivity : EdgeToEdgeIDEActivity() {
     // KotlinLspUpdater 的清单也在 GitHub raw（国内不可达），CN 版跳过检查
     // （与 TomIDEUpdater 同理；它在 lsp-setup 模块读不到 core/app 的 BuildConfig，
     // 因此在调用点判断）。
-    if (!BuildConfig.CN_MIRROR) {
-      val updater = KotlinLspUpdater(this)
-      updater.checkForUpdates(LSPProperties.kotlinLspVersion)
-    }
+    // DarknesStudio: Kotlin LSP güncelleme penceresi her açılışta çıkıyordu (sunucu kurulu değilken de).
+    // Açılışta denetlenmez; LSP kullanılacaksa kendi kurulum akışından yüklenir.
 
 
   }
