@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -106,7 +107,10 @@ object FloatingRobot : Application.ActivityLifecycleCallbacks {
   private var panelLp: WindowManager.LayoutParams? = null
   private var drawer = false
 
-  private fun dp(v: Int) = (v * (appCtx ?: return v).resources.displayMetrics.density).toInt()
+  private fun dp(v: Int): Int {
+    val c = appCtx ?: return v
+    return (v * c.resources.displayMetrics.density).toInt()
+  }
 
   private fun shape(color: Int, radius: Int, line: Int) =
       GradientDrawable().apply {
