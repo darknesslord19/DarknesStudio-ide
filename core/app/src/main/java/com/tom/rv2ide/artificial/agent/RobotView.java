@@ -18,6 +18,19 @@ public class RobotView extends FrameLayout {
     private boolean ready = false;
     private String pending = "";
     private Runnable onSettingsClosed;
+    private Host host;
+    private boolean settingsOpen = false;
+
+    /** Robotu tasiyan pencere (sistem ustu veya uygulama ici). */
+    public interface Host {
+        void onDragStart();
+        void onDrag(float dx, float dy);
+        void onDragEnd();
+        void onSettingsOpen();
+        void onSettingsClose();
+    }
+
+    public void setHost(Host h) { host = h; }
 
     public RobotView(Context context) {
         super(context);
@@ -50,6 +63,15 @@ public class RobotView extends FrameLayout {
         touch.setOnTouchListener(new OnTouchListener() {
             private float downX, downY, startX, startY;
             private boolean moved;
+            private boolean longDone;
+            private final Runnable longPress = new Runnable() {
+                @Override
+                public void run() {
+                    longDone = true;
+                    performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    openSettings(null);
+                }
+            };
 
             @Override
             public boolean onTouch(View v, MotionEvent e) {
@@ -60,19 +82,28 @@ public class RobotView extends FrameLayout {
                         startX = getX();
                         startY = getY();
                         moved = false;
-                        getParent().requestDisallowInterceptTouchEvent(true);
+                        longDone = false;
+                        if (host != null) host.onDragStart();
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                        removeCallbacks(longPress);
+                        postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         float dx = e.getRawX() - downX;
                         float dy = e.getRawY() - downY;
-                        if (Math.hypot(dx, dy) > slop) moved = true;
-                        if (moved) {
-                            setX(startX + dx);
-                            setY(startY + dy);
+                        if (Math.hypot(dx, dy) > slop) { moved = true; removeCallbacks(longPress); }
+                        if (moved && !longDone) {
+                            if (host != null) host.onDrag(dx, dy);
+                            else { setX(startX + dx); setY(startY + dy); }
                         }
                         return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        removeCallbacks(longPress);
+                        return true;
                     case MotionEvent.ACTION_UP:
-                        if (!moved) {
+                        removeCallbacks(longPress);
+                        if (moved && host != null) host.onDragEnd();
+                        if (!moved && !longDone) {
                             run("document.getElementById('gbot').click()");
                             performClick();
                         }
@@ -116,9 +147,14 @@ public class RobotView extends FrameLayout {
             @Override
             public void run() {
                 touch.setVisibility(VISIBLE);
+                settingsOpen = false;
+                if (host != null) host.onSettingsClose();
                 if (after != null) after.run();
             }
         };
+        if (settingsOpen) return;
+        settingsOpen = true;
+        if (host != null) host.onSettingsOpen();
         touch.setVisibility(GONE);
         run("skBot.edit()");
     }

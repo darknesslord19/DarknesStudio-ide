@@ -1304,4 +1304,24 @@
   <string name="pref_check_update">Güncellemeleri denetle</string>
   <string name="idepref_editor_autosave_title">Otomatik kaydet</string>
   <string name="idepref_editor_autosave_summary">Beklenmedik kapanmada veri kaybını önlemek için tüm düzenlemeleri her 2 saniyede bir otomatik kaydeder.</string>
+  <string name="theme_pack_charcoal">Kömür</string>
+  <string name="theme_pack_anthracite">Antrasit</string>
+  <string name="theme_pack_midnight">Gece Yarısı</string>
+  <string name="theme_pack_obsidian">Obsidyen</string>
+  <string name="theme_pack_ember">Kor</string>
+  <string name="theme_pack_forest">Orman Gecesi</string>
+  <string name="theme_pack_ocean">Derin Okyanus</string>
+  <string name="theme_pack_rose">Gül Kömürü</string>
+  <string name="theme_pack_gold">Altın Kömür</string>
+  <string name="theme_pack_violet">Mor Gece</string>
+  <string name="theme_pack_nord">Nord</string>
+  <string name="theme_pack_dracula">Dracula</string>
+  <string name="theme_pack_monokai">Monokai</string>
+  <string name="theme_pack_solar">Solar Karanlık</string>
+  <string name="theme_pack_gruvbox">Gruvbox</string>
+  <string name="theme_pack_tokyo">Tokyo Gecesi</string>
+  <string name="theme_pack_onedark">One Dark</string>
+  <string name="theme_pack_mocha">Mocha</string>
+  <string name="theme_pack_amoled">AMOLED Siyah</string>
+  <string name="theme_pack_crimson">Kızıl Gece</string>
 </resources>

@@ -93,7 +93,6 @@ class AIAgentPreferencesScreen(
     // （真正的新建）时才填充。
     if (children.isEmpty()) {
       addPreference(AIAgentEnabled())
-      addPreference(ClaudeLinkPreference())
       addPreference(CurrentAssistantModelPreference())
       addPreference(ProvidersPage())
       addPreference(ToolsPage())
