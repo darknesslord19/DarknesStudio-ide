@@ -122,6 +122,7 @@ object ClaudeLink {
         val reply = JSONObject().put("id", job.getString("id"))
         try {
           check(current == base) { "Bağlantı kapatıldı" }
+          ClaudeOps.begin(job.getString("tool"))
           val result =
               orchestrator.executeRemoteTool(
                   job.getString("tool"),
@@ -129,7 +130,9 @@ object ClaudeLink {
                   fullAuthority,
                   WORKSPACE)
           reply.put("text", result.content ?: "").put("ok", !result.isError)
+          ClaudeOps.end(job.getString("tool"), !result.isError)
         } catch (e: Exception) {
+          ClaudeOps.end(job.optString("tool", "?"), false)
           reply.put("text", e.message ?: e.javaClass.simpleName).put("ok", false)
         }
         send("$current/result", reply.toString())
