@@ -80,6 +80,7 @@ object FloatingRobot : Application.ActivityLifecycleCallbacks {
     val state = stateOf(ClaudeLink.status)
     if (state == lastState) return
     lastState = state
+    refreshPanel()
     when (state) {
       "on" -> {
         r.setHue(140)
